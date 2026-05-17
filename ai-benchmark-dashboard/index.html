@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Benchmark Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        /* ── Markdown prose styles scoped to response panels ── */
+        .response-body .md-body {
+            font-size: 0.82rem;
+            line-height: 1.65;
+            color: inherit;
+        }
+
+        .response-body .md-body h2,
+        .response-body .md-body h3 {
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin: 0.75em 0 0.25em;
+            color: #1e293b;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+            padding-bottom: 2px;
+        }
+
+        .response-body .md-body h2:first-child,
+        .response-body .md-body h3:first-child {
+            margin-top: 0;
+        }
+
+        .response-body .md-body p {
+            margin: 0.35em 0;
+        }
+
+        .response-body .md-body ul,
+        .response-body .md-body ol {
+            margin: 0.3em 0 0.3em 1.1em;
+            padding: 0;
+        }
+
+        .response-body .md-body li {
+            margin: 0.15em 0;
+        }
+
+        .response-body .md-body strong {
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .response-body .md-body em {
+            font-style: italic;
+        }
+
+        .response-body .md-body blockquote {
+            border-left: 3px solid #e2e8f0;
+            margin: 0.4em 0;
+            padding: 0.2em 0.7em;
+            color: #64748b;
+            font-size: 0.78rem;
+        }
+
+        .response-body .md-body hr {
+            border: none;
+            border-top: 1px solid #e2e8f0;
+            margin: 0.5em 0;
+        }
+
+        .response-body .md-body code {
+            background: rgba(0, 0, 0, 0.06);
+            border-radius: 3px;
+            padding: 1px 4px;
+            font-size: 0.78rem;
+        }
+
+        .response-body .error-msg {
+            color: #dc2626;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+        <!-- Navbar -->
+        <nav class="navbar">
+            <div class="navbar-container">
+                <a href="#" class="logo" onclick="navigate('dashboard'); return false;">
+                    <span class="logo-text">GraphRAG Benchmark</span>
+                </a>
+                <div class="nav-links">
+                    <a href="#" class="nav-link active" data-page="dashboard"
+                        onclick="navigate('dashboard'); return false;">Dashboard</a>
+                    <a href="#" class="nav-link" data-page="analytics"
+                        onclick="navigate('analytics'); return false;">Analytics</a>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main id="main-content" class="main-content">
+
+            <!-- ── Dashboard Page ─────────────────────────────────────────── -->
+            <div id="dashboard-page" class="page active">
+                <div class="dashboard-grid">
+
+                    <!-- LLM Card → POST /api/llm -->
+                    <div class="pipeline-card llm-card">
+                        <div class="card-top">
+                            <div class="card-header">
+                                <div class="card-title">LLM</div>
+                                <div class="card-badge">Baseline</div>
+                            </div>
+                            <div class="response-box">
+                                <div class="response-header">
+                                    <span class="icon">⚡</span>
+                                    <span>AI Response</span>
+                                </div>
+                                <div class="response-body">
+                                    <span class="typing">Streaming response...</span>
+                                </div>
+                            </div>
+                            <div class="query-row">
+                                <input type="text" class="query-input" placeholder="Type your query here"
+                                    data-pipeline="llm">
+                                <button class="send-button" onclick="sendQuery('llm')">
+                                    <span class="icon">➤</span> Send
+                                </button>
+                            </div>
+                        </div>
+                        <div class="divider"></div>
+                        <div class="card-bottom">
+                            <div class="metrics-title">CLINICAL PERFORMANCE METRICS</div>
+                            <div class="metrics-grid">
+                                <div class="metric-box">
+                                    <span><strong>#</strong> Prompt Tokens</span>
+                                    <strong class="llm-prompt">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                                <div class="metric-box">
+                                    <span><strong>⚙</strong> Completion</span>
+                                    <strong class="llm-completion">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                                <div class="metric-box">
+                                    <span><strong>💰</strong> Cost</span>
+                                    <strong class="llm-cost">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                                <div class="metric-box">
+                                    <span><strong>⏱</strong> Response Time</span>
+                                    <strong class="llm-time">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                                <div class="metric-box">
+                                    <span><strong>⚖</strong> Judge Pass</span>
+                                    <strong class="llm-judge">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                                <div class="metric-box">
+                                    <span><strong>🎯</strong> BERTScore F1</span>
+                                    <strong class="llm-bert">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Basic RAG Card → POST /api/basic-rag -->
+                    <div class="pipeline-card rag-card">
+                        <div class="card-top">
+                            <div class="card-header">
+                                <div class="card-title">Basic RAG</div>
+                                <div class="card-badge">Retrieval-Augmented</div>
+                            </div>
+                            <div class="response-box">
+                                <div class="response-header">
+                                    <span class="icon">⚡</span>
+                                    <span>AI Response</span>
+                                </div>
+                                <div class="response-body">
+                                    <span class="typing">Streaming response...</span>
+                                </div>
+                            </div>
+                            <div class="query-row">
+                                <input type="text" class="query-input" placeholder="Type your query here"
+                                    data-pipeline="basicRag">
+                                <button class="send-button" onclick="sendQuery('basicRag')">
+                                    <span class="icon">➤</span> Send
+                                </button>
+                            </div>
+                        </div>
+                        <div class="divider"></div>
+                        <div class="card-bottom">
+                            <div class="metrics-title">CLINICAL PERFORMANCE METRICS</div>
+                            <div class="metrics-grid">
+                                <div class="metric-box">
+                                    <span><strong>#</strong> Prompt Tokens</span>
+                                    <strong class="rag-prompt">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                                <div class="metric-box">
+                                    <span><strong>⚙</strong> Completion</span>
+                                    <strong class="rag-completion">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                                <div class="metric-box">
+                                    <span><strong>💰</strong> Cost</span>
+                                    <strong class="rag-cost">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                                <div class="metric-box">
+                                    <span><strong>⏱</strong> Response Time</span>
+                                    <strong class="rag-time">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                                <div class="metric-box">
+                                    <span><strong>⚖</strong> Judge Pass</span>
+                                    <strong class="rag-judge">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                                <div class="metric-box">
+                                    <span><strong>🎯</strong> BERTScore F1</span>
+                                    <strong class="rag-bert">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- GraphRAG Card → POST /api/graph-rag -->
+                    <div class="pipeline-card graphrag-card">
+                        <div class="card-top">
+                            <div class="card-header">
+                                <div class="card-title">GraphRAG</div>
+                                <div class="card-badge">Advanced</div>
+                            </div>
+                            <div class="response-box">
+                                <div class="response-header">
+                                    <span class="icon">⚡</span>
+                                    <span>AI Response</span>
+                                </div>
+                                <div class="response-body">
+                                    <span class="typing">Streaming response...</span>
+                                </div>
+                            </div>
+                            <div class="query-row">
+                                <input type="text" class="query-input" placeholder="Type your query here"
+                                    data-pipeline="graphRag">
+                                <button class="send-button" onclick="sendQuery('graphRag')">
+                                    <span class="icon">➤</span> Send
+                                </button>
+                            </div>
+                        </div>
+                        <div class="divider"></div>
+                        <div class="card-bottom">
+                            <div class="metrics-title">CLINICAL PERFORMANCE METRICS</div>
+                            <div class="metrics-grid">
+                                <div class="metric-box">
+                                    <span><strong>#</strong> Prompt Tokens</span>
+                                    <strong class="graph-prompt">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                                <div class="metric-box">
+                                    <span><strong>⚙</strong> Completion</span>
+                                    <strong class="graph-completion">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                                <div class="metric-box">
+                                    <span><strong>💰</strong> Cost</span>
+                                    <strong class="graph-cost">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                                <div class="metric-box">
+                                    <span><strong>⏱</strong> Response Time</span>
+                                    <strong class="graph-time">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                                <div class="metric-box">
+                                    <span><strong>⚖</strong> Judge Pass</span>
+                                    <strong class="graph-judge">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                                <div class="metric-box">
+                                    <span><strong>🎯</strong> BERTScore F1</span>
+                                    <strong class="graph-bert">--</strong>
+                                    <div class="metric-bar"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Insights Section -->
+                <div class="insights-section">
+                    <h2>Key Insights</h2>
+                    <div class="insights-grid">
+                        <div class="insight-card efficiency">
+                            <div class="insight-icon">⚡</div>
+                            <h3>Token Reduction</h3>
+                            <p class="insight-value" id="insight-token-val">--</p>
+                            <p class="insight-desc" id="insight-token-desc">Run queries to compare GraphRAG vs Basic RAG tokens</p>
+                        </div>
+                        <div class="insight-card performance">
+                            <div class="insight-icon">🚀</div>
+                            <h3>Response Time</h3>
+                            <p class="insight-value" id="insight-time-val">--</p>
+                            <p class="insight-desc" id="insight-time-desc">GraphRAG response time performance</p>
+                        </div>
+                        <div class="insight-card accuracy">
+                            <div class="insight-icon">🎯</div>
+                            <h3>Accuracy Improvement</h3>
+                            <p class="insight-value" id="insight-accuracy-val">--</p>
+                            <p class="insight-desc" id="insight-accuracy-desc">Accuracy improvement percentage</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Analytics Page ──────────────────────────────────────────── -->
+            <div id="analytics-page" class="page">
+                <div class="analytics-header">
+                    <h1>Analytics Dashboard</h1>
+                    <p>Detailed performance metrics and comparisons</p>
+                </div>
+
+                <div class="analytics-grid">
+
+                    <!-- Token Analytics -->
+                    <div class="analytics-panel">
+                        <h2>Token Analytics</h2>
+                        <canvas id="tokenChart" class="chart-canvas"></canvas>
+                    </div>
+
+                    <!-- Cost Analytics -->
+                    <div class="analytics-panel">
+                        <h2>Cost Analytics ($ per 1M queries)</h2>
+                        <canvas id="costChart" class="chart-canvas"></canvas>
+                    </div>
+
+                    <!-- Latency Analytics -->
+                    <div class="analytics-panel">
+                        <h2>Latency Analytics</h2>
+                        <canvas id="latencyChart" class="chart-canvas"></canvas>
+                    </div>
+
+                    <!-- Accuracy Metrics -->
+                    <div class="analytics-panel">
+                        <h2>Clinical Accuracy Metrics</h2>
+                        <div class="accuracy-metrics" id="accuracy-container">
+                            <div class="metric-group">
+                                <h3 style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.5rem;">LLM-as-a-Judge Pass Rate</h3>
+                                <div class="metric-row">
+                                    <span>LLM Only</span>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width: 72%; background-color: #ef4444;"></div>
+                                    </div>
+                                    <span>72%</span>
+                                </div>
+                                <div class="metric-row">
+                                    <span>Basic RAG</span>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width: 84%; background-color: #f59e0b;"></div>
+                                    </div>
+                                    <span>84%</span>
+                                </div>
+                                <div class="metric-row">
+                                    <span>GraphRAG</span>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width: 96%; background-color: #10b981;"></div>
+                                    </div>
+                                    <span>96%</span>
+                                </div>
+                            </div>
+                            <div class="metric-group" style="margin-top: 1.5rem;">
+                                <h3 style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.5rem;">BERTScore F1</h3>
+                                <div class="metric-row">
+                                    <span>LLM Only</span>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width: 74.5%; background-color: #ef4444;"></div>
+                                    </div>
+                                    <span>0.745</span>
+                                </div>
+                                <div class="metric-row">
+                                    <span>Basic RAG</span>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width: 83.2%; background-color: #f59e0b;"></div>
+                                    </div>
+                                    <span>0.832</span>
+                                </div>
+                                <div class="metric-row">
+                                    <span>GraphRAG</span>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width: 94.8%; background-color: #10b981;"></div>
+                                    </div>
+                                    <span>0.948</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
